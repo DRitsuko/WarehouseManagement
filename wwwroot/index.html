@@ -1,0 +1,281 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Warehouse Pro - Система управления складом</title>
+    <link rel="stylesheet" href="styles.css">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@3.9.1/dist/chart.min.js"></script>
+</head>
+<body>
+    <header>
+        <h1>Система управления складом</h1>
+        <div id="user-info">
+            <span id="username"></span>
+            <button id="logout-btn">Выход</button>
+        </div>
+    </header>
+
+    <nav>
+        <button onclick="showPage('dashboard')">Главная</button>
+        <button onclick="showPage('products')">Каталог товаров</button>
+        <button onclick="showPage('operations')">Операции</button>
+        <button onclick="showPage('suppliers')">Поставщики</button>
+        <button onclick="showPage('reports')">Отчеты</button>
+    </nav>
+
+    <main>
+        <div id="dashboard" class="page">
+            <h2>Дашборд</h2>
+            <div id="low-stock-alerts">
+                <h3>Товары с низким остатком</h3>
+                <div id="low-stock-list"></div>
+            </div>
+            <div id="weekly-movement-chart">
+                <h3>Движение товаров за неделю</h3>
+                <canvas id="movementChart"></canvas>
+            </div>
+        </div>
+
+        <div id="products" class="page" style="display: none;">
+            <h2>Каталог товаров</h2>
+            <div class="filters">
+                <input type="text" id="search-input" placeholder="Поиск по артикулу или названию">
+                <select id="category-filter">
+                    <option value="">Все категории</option>
+                </select>
+                <label><input type="checkbox" id="low-stock-filter"> Только товары с низким остатком</label>
+                <label>Закупочная цена от:</label>
+                <input type="number" step="0.01" id="min-price">
+                <label>до:</label>
+                <input type="number" step="0.01" id="max-price">
+                <button onclick="loadProducts()">Применить фильтры</button>
+            </div>
+            <div class="quick-actions">
+                <button id="add-product-btn" onclick="openProductModal()">Добавить товар</button>
+                <button onclick="openArrivalModal()">Приход товаров</button>
+                <button onclick="openWriteOffModal()">Списание товаров</button>
+                <button onclick="openScanQRModal()">Сканировать QR</button>
+            </div>
+            <table id="products-table">
+                <thead>
+                    <tr>
+                        <th>Артикул</th>
+                        <th>Название</th>
+                        <th>Категория</th>
+                        <th>Остаток</th>
+                        <th>Мин. остаток</th>
+                        <th>Закупочная цена</th>
+                        <th>Розничная цена</th>
+                        <th>Действия</th>
+                    </tr>
+                </thead>
+                <tbody></tbody>
+            </table>
+            <div id="products-cards" class="cards-container" style="display:none;"></div>
+        </div>
+
+        <div id="operations" class="page" style="display: none;">
+            <h2>Складские операции</h2>
+            <button onclick="openArrivalModal()">Приход товаров</button>
+            <button onclick="openWriteOffModal()">Списание товаров</button>
+            <button onclick="openInventoryModal()">Инвентаризация</button>
+            <table id="operations-table">
+                <thead>
+                    <tr>
+                        <th>Дата</th>
+                        <th>Товар</th>
+                        <th>Операция</th>
+                        <th>Количество</th>
+                        <th>Цена за ед.</th>
+                        <th>Документ</th>
+                        <th>Ответственный</th>
+                    </tr>
+                </thead>
+                <tbody></tbody>
+            </table>
+        </div>
+
+        <div id="suppliers" class="page" style="display: none;">
+            <h2>Поставщики</h2>
+            <button onclick="openSupplierModal()">Добавить поставщика</button>
+            <table id="suppliers-table">
+                <thead>
+                    <tr>
+                        <th>Название</th>
+                        <th>Телефон</th>
+                        <th>Email</th>
+                        <th>Адрес</th>
+                        <th>Действия</th>
+                    </tr>
+                </thead>
+                <tbody></tbody>
+            </table>
+        </div>
+
+        <div id="reports" class="page" style="display: none;">
+            <h2>Отчеты</h2>
+            <button onclick="generateAbcReport()">ABC-анализ</button>
+            <button onclick="generateMovementReport()">Движение товаров</button>
+            <button onclick="generateTurnoverReport()">Оборотно-сальдовая ведомость</button>
+            <div id="report-content"></div>
+            <div id="export-buttons" style="display: none; margin-top: 20px;">
+                <button onclick="exportToCSV()">Экспорт в CSV</button>
+            </div>
+        </div>
+    </main>
+
+    <!-- Product Modal -->
+    <div id="product-modal" class="modal">
+        <div class="modal-content">
+            <span class="close" onclick="closeModal()">&times;</span>
+            <h3 id="product-modal-title">Добавить товар</h3>
+            <form id="product-form">
+                <input type="hidden" id="product-id">
+                <label>Артикул:</label>
+                <input type="text" id="article" required>
+                <label>Название:</label>
+                <input type="text" id="name" required>
+                <label>Категория:</label>
+                <input type="text" id="category" required>
+                <label>Единица измерения:</label>
+                <input type="text" id="unit" required>
+                <label>Закупочная цена:</label>
+                <input type="number" step="0.01" id="purchase-price" required>
+                <label>Розничная цена:</label>
+                <input type="number" step="0.01" id="retail-price" required>
+                <label>Минимальный остаток:</label>
+                <input type="number" id="min-stock" required>
+                <label>Текущий остаток:</label>
+                <input type="number" id="current-stock" required>
+                <button type="submit">Сохранить</button>
+            </form>
+        </div>
+    </div>
+
+    <!-- Arrival Modal -->
+    <div id="arrival-modal" class="modal">
+        <div class="modal-content">
+            <span class="close" onclick="closeModal()">&times;</span>
+            <h3>Приход товаров</h3>
+            <form id="arrival-form">
+                <label>Артикул товара:</label>
+                <select id="arrival-product" required></select>
+                <label>Количество:</label>
+                <input type="number" step="0.01" id="arrival-quantity" required>
+                <label>Цена за единицу:</label>
+                <input type="number" step="0.01" id="arrival-price" required>
+                <label>Поставщик:</label>
+                <select id="arrival-supplier" required></select>
+                <label>Номер документа:</label>
+                <input type="text" id="arrival-document-number">
+                <label>Ответственный:</label>
+                <input type="text" id="arrival-employee" required>
+                <label>Комментарий:</label>
+                <textarea id="arrival-comment"></textarea>
+                <button type="submit">Выполнить приход</button>
+            </form>
+        </div>
+    </div>
+
+    <!-- Write-off Modal -->
+    <div id="writeoff-modal" class="modal">
+        <div class="modal-content">
+            <span class="close" onclick="closeModal()">&times;</span>
+            <h3>Списание товаров</h3>
+            <form id="writeoff-form">
+                <label>Артикул товара:</label>
+                <select id="writeoff-product" required></select>
+                <label>Количество:</label>
+                <input type="number" step="0.01" id="writeoff-quantity" required>
+                <label>Причина списания:</label>
+                <select id="writeoff-reason" required>
+                    <option value="">-- Выберите причину --</option>
+                    <option value="порча">Порча</option>
+                    <option value="кража">Кража</option>
+                    <option value="продажа">Продажа</option>
+                </select>
+                <label>Номер документа:</label>
+                <input type="text" id="writeoff-document-number">
+                <label>Ответственный:</label>
+                <input type="text" id="writeoff-employee" required>
+                <label>Комментарий:</label>
+                <textarea id="writeoff-comment"></textarea>
+                <button type="submit">Выполнить списание</button>
+            </form>
+        </div>
+    </div>
+
+    <!-- Inventory Modal -->
+    <div id="inventory-modal" class="modal">
+        <div class="modal-content">
+            <span class="close" onclick="closeModal()">&times;</span>
+            <h3>Инвентаризация</h3>
+            <form id="inventory-form">
+                <label>Артикул товара:</label>
+                <select id="inventory-product" required></select>
+                <label>Учетный остаток (в системе):</label>
+                <input type="number" step="0.01" id="inventory-current" readonly>
+                <label>Фактический остаток (при проверке):</label>
+                <input type="number" step="0.01" id="inventory-actual" required>
+                <label>Ответственный:</label>
+                <input type="text" id="inventory-employee" required>
+                <label>Комментарий:</label>
+                <textarea id="inventory-comment"></textarea>
+                <button type="submit">Выполнить инвентаризацию</button>
+            </form>
+        </div>
+    </div>
+
+    <!-- Supplier Modal -->
+    <div id="supplier-modal" class="modal">
+        <div class="modal-content">
+            <span class="close" onclick="closeModal()">&times;</span>
+            <h3 id="supplier-modal-title">Добавить поставщика</h3>
+            <form id="supplier-form">
+                <input type="hidden" id="supplier-id">
+                <label>Название:</label>
+                <input type="text" id="supplier-name" required>
+                <label>Телефон:</label>
+                <input type="text" id="supplier-phone">
+                <label>Email:</label>
+                <input type="email" id="supplier-email">
+                <label>Адрес:</label>
+                <textarea id="supplier-address"></textarea>
+                <button type="submit">Сохранить</button>
+            </form>
+        </div>
+    </div>
+
+    <!-- Product QR Modal -->
+    <div id="product-qr-modal" class="modal">
+        <div class="modal-content">
+            <span class="close" onclick="closeModal()">&times;</span>
+            <h3>QR код товара</h3>
+            <div id="qrcode" style="text-align:center; margin: 10px;"></div>
+            <div style="text-align:center; margin-top:10px;">
+                <button id="download-qr-btn">Скачать QR</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Scan QR Modal -->
+    <div id="scan-qr-modal" class="modal">
+        <div class="modal-content">
+            <span class="close" onclick="closeModal()">&times;</span>
+            <h3>Сканирование QR кода</h3>
+            <div id="qr-reader" style="width:100%;"></div>
+            <div id="qr-scan-result" style="margin-top:10px; text-align:center;"></div>
+            <div style="text-align:center; margin-top:10px;">
+                <button id="stop-qr-btn">Остановить сканирование</button>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <!-- QR libraries -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+    <script src="https://unpkg.com/html5-qrcode@2.3.8/minified/html5-qrcode.min.js"></script>
+    <script src="app.js"></script>
+</body>
+</html>

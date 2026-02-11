@@ -1,0 +1,25 @@
+# Build outputs
+/bin/
+/obj/
+
+# Visual Studio temporary files
+.vs/
+
+# Rider
+.idea/
+
+# User-specific files
+*.user
+*.suo
+
+# Node modules (if ever used)
+node_modules/
+
+# Logs
+*.log
+
+# SQLite DB (if you don't want to keep local DB in repo)
+*.db
+
+# Ignore published folders
+/publish/
