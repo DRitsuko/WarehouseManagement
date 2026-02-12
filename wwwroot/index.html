@@ -5,6 +5,8 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Warehouse Pro - Система управления складом</title>
     <link rel="stylesheet" href="styles.css">
+    <!-- Inline tiny SVG favicon to avoid 404 for /favicon.ico -->
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect width='16' height='16' fill='%23333'/%3E%3Ctext x='2' y='12' font-size='10' fill='white'%3EW%3C/text%3E%3C/svg%3E">
     <script src="https://cdn.jsdelivr.net/npm/chart.js@3.9.1/dist/chart.min.js"></script>
 </head>
 <body>
@@ -12,7 +14,7 @@
         <h1>Система управления складом</h1>
         <div id="user-info">
             <span id="username"></span>
-            <button id="logout-btn">Выход</button>
+            <button id="logout-btn">Вход\Выход</button>
         </div>
     </header>
 
@@ -53,9 +55,6 @@
             </div>
             <div class="quick-actions">
                 <button id="add-product-btn" onclick="openProductModal()">Добавить товар</button>
-                <button onclick="openArrivalModal()">Приход товаров</button>
-                <button onclick="openWriteOffModal()">Списание товаров</button>
-                <button onclick="openScanQRModal()">Сканировать QR</button>
             </div>
             <table id="products-table">
                 <thead>
@@ -80,6 +79,7 @@
             <button onclick="openArrivalModal()">Приход товаров</button>
             <button onclick="openWriteOffModal()">Списание товаров</button>
             <button onclick="openInventoryModal()">Инвентаризация</button>
+            <button onclick="openTransferModal()">Перемещение между складами</button>
             <table id="operations-table">
                 <thead>
                     <tr>
@@ -158,8 +158,8 @@
         <div class="modal-content">
             <span class="close" onclick="closeModal()">&times;</span>
             <h3>Приход товаров</h3>
-            <form id="arrival-form">
-                <label>Артикул товара:</label>
+            <form id="arrival-form">                <label>Склад:</label>
+                <select id="arrival-warehouse" required></select>                <label>Артикул товара:</label>
                 <select id="arrival-product" required></select>
                 <label>Количество:</label>
                 <input type="number" step="0.01" id="arrival-quantity" required>
@@ -183,8 +183,8 @@
         <div class="modal-content">
             <span class="close" onclick="closeModal()">&times;</span>
             <h3>Списание товаров</h3>
-            <form id="writeoff-form">
-                <label>Артикул товара:</label>
+            <form id="writeoff-form">                <label>Склад:</label>
+                <select id="writeoff-warehouse" required></select>                <label>Артикул товара:</label>
                 <select id="writeoff-product" required></select>
                 <label>Количество:</label>
                 <input type="number" step="0.01" id="writeoff-quantity" required>
@@ -211,8 +211,8 @@
         <div class="modal-content">
             <span class="close" onclick="closeModal()">&times;</span>
             <h3>Инвентаризация</h3>
-            <form id="inventory-form">
-                <label>Артикул товара:</label>
+            <form id="inventory-form">                <label>Склад:</label>
+                <select id="inventory-warehouse" required></select>                <label>Артикул товара:</label>
                 <select id="inventory-product" required></select>
                 <label>Учетный остаток (в системе):</label>
                 <input type="number" step="0.01" id="inventory-current" readonly>
@@ -225,6 +225,30 @@
                 <button type="submit">Выполнить инвентаризацию</button>
             </form>
         </div>
+    </div>
+
+    <!-- Transfer Modal -->
+    <div id="transfer-modal" class="modal">
+        <div class="modal-content">
+            <span class="close" onclick="closeModal()">&times;</span>
+            <h3>Перемещение товаров между складами</h3>
+            <form id="transfer-form">
+                <label>Артикул товара:</label>
+                <select id="transfer-product" required></select>
+                <label>Количество:</label>
+                <input type="number" step="0.01" id="transfer-quantity" required>
+                <label>Склад отправления:</label>
+                <select id="transfer-source-warehouse" required></select>
+                <label>Склад назначения:</label>
+                <select id="transfer-destination-warehouse" required></select>
+                <label>Ответственный:</label>
+                <input type="text" id="transfer-employee" required>
+                <label>Комментарий:</label>
+                <textarea id="transfer-comment"></textarea>
+                <button type="submit">Выполнить перемещение</button>
+            </form>
+        </div>
+    </div>
     </div>
 
     <!-- Supplier Modal -->
@@ -276,6 +300,18 @@
     <!-- QR libraries -->
     <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
     <script src="https://unpkg.com/html5-qrcode@2.3.8/minified/html5-qrcode.min.js"></script>
-    <script src="app.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+    <!-- Application modules (order matters - auth must be first) -->
+    <script src="js/utils.js"></script>
+    <script src="js/auth.js"></script>
+    <script src="js/ui.js"></script>
+    <script src="js/dashboard.js"></script>
+    <script src="js/products.js"></script>
+    <script src="js/operations.js"></script>
+    <script src="js/suppliers.js"></script>
+    <script src="js/qr.js"></script>
+    <script src="js/labels.js"></script>
+    <script src="js/reports.js"></script>
 </body>
 </html>

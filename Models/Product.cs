@@ -35,10 +35,9 @@ namespace WarehouseManagement.Models
         [Required]
         public int MinStock { get; set; }
 
-        [Required]
-        public int CurrentStock { get; set; } = 0;
-
-        // Navigation property
+        // Navigation properties
         public ICollection<WarehouseOperation> WarehouseOperations { get; set; } = new List<WarehouseOperation>();
+        public ICollection<WarehouseInventory> WarehouseInventories { get; set; } = new List<WarehouseInventory>();
+        public ICollection<Reservation> Reservations { get; set; } = new List<Reservation>();
     }
 }

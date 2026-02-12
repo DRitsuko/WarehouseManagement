@@ -37,11 +37,28 @@ namespace WarehouseManagement.Models
 
         public string Reason { get; set; }
 
+        // Warehouse information
+        [Required]
+        public int WarehouseId { get; set; } // Основной склад операции (приходи, списания, инвентаризации)
+
+        public int? SourceWarehouseId { get; set; } // Склад источник (для перемещений)
+
+        public int? DestinationWarehouseId { get; set; } // Склад назначения (для перемещений)
+
         // Navigation properties
         [ForeignKey("ProductId")]
         public Product Product { get; set; }
 
         [ForeignKey("SupplierId")]
         public Supplier Supplier { get; set; }
+
+        [ForeignKey("WarehouseId")]
+        public Warehouse Warehouse { get; set; }
+
+        [ForeignKey("SourceWarehouseId")]
+        public Warehouse SourceWarehouse { get; set; }
+
+        [ForeignKey("DestinationWarehouseId")]
+        public Warehouse DestinationWarehouse { get; set; }
     }
 }

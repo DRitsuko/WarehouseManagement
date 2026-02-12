@@ -20,45 +20,75 @@ namespace WarehouseManagement.Controllers
 
         // GET: api/products
         [HttpGet]
-        public async Task<ActionResult<IEnumerable<Product>>> GetProducts(
+        public async Task<ActionResult<IEnumerable<object>>> GetProducts(
             string? category = null,
             bool? lowStock = null,
             decimal? minPrice = null,
             decimal? maxPrice = null,
             string? search = null)
         {
-            var query = _context.Products.AsQueryable();
+            var products = await _context.Products
+                .Include(p => p.WarehouseInventories)
+                .ToListAsync();
+
+            var result = products
+                .Select(p => new
+                {
+                    p.Id,
+                    p.Article,
+                    p.Name,
+                    p.Category,
+                    p.Unit,
+                    p.PurchasePrice,
+                    p.RetailPrice,
+                    p.MinStock,
+                    CurrentStock = p.WarehouseInventories.Sum(wi => wi.Quantity)
+                })
+                .AsQueryable();
 
             if (!string.IsNullOrEmpty(category))
-                query = query.Where(p => p.Category == category);
+                result = result.Where(p => p.Category == category);
 
             if (lowStock == true)
-                query = query.Where(p => p.CurrentStock < p.MinStock);
+                result = result.Where(p => p.CurrentStock < p.MinStock);
 
             if (minPrice.HasValue)
-                query = query.Where(p => p.RetailPrice >= minPrice.Value);
+                result = result.Where(p => p.RetailPrice >= minPrice.Value);
 
             if (maxPrice.HasValue)
-                query = query.Where(p => p.RetailPrice <= maxPrice.Value);
+                result = result.Where(p => p.RetailPrice <= maxPrice.Value);
 
             if (!string.IsNullOrEmpty(search))
-                query = query.Where(p => p.Article.Contains(search) || p.Name.Contains(search));
+                result = result.Where(p => p.Article.Contains(search) || p.Name.Contains(search));
 
-            return await query.ToListAsync();
+            return Ok(result.ToList());
         }
 
         // GET: api/products/{id}
         [HttpGet("{id}")]
-        public async Task<ActionResult<Product>> GetProduct(int id)
+        public async Task<ActionResult<object>> GetProduct(int id)
         {
-            var product = await _context.Products.FindAsync(id);
+            var product = await _context.Products
+                .Include(p => p.WarehouseInventories)
+                .FirstOrDefaultAsync(p => p.Id == id);
 
             if (product == null)
             {
                 return NotFound();
             }
 
-            return product;
+            return Ok(new
+            {
+                product.Id,
+                product.Article,
+                product.Name,
+                product.Category,
+                product.Unit,
+                product.PurchasePrice,
+                product.RetailPrice,
+                product.MinStock,
+                CurrentStock = product.WarehouseInventories.Sum(wi => wi.Quantity)
+            });
         }
 
         // POST: api/products

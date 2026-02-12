@@ -18,5 +18,15 @@ namespace WarehouseManagement.Models
         [Required]
         [StringLength(10)]
         public string Role { get; set; } // manager or admin
+
+        [Required]
+        public bool IsActive { get; set; } = true;
+
+        [Required]
+        public DateTime DateCreated { get; set; } = DateTime.Now;
+
+        // Navigation properties
+        public ICollection<UserWarehouse> UserWarehouses { get; set; } = new List<UserWarehouse>();
     }
 }
+

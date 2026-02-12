@@ -146,6 +146,10 @@ namespace WarehouseManagement.Controllers
                 .Where(o => o.DateOperation >= startDate && o.DateOperation <= endDate)
                 .ToListAsync();
 
+            var products = await _context.Products
+                .Include(p => p.WarehouseInventories)
+                .ToListAsync();
+
             var result = operations
                 .GroupBy(o => o.ProductId)
                 .Select(g => new TurnoverReportItem
@@ -156,7 +160,7 @@ namespace WarehouseManagement.Controllers
                     OpeningStock = 0, // Simplified, would need historical data
                     Incoming = g.Where(o => o.OperationType == "приход").Sum(o => o.Quantity),
                     Outgoing = g.Where(o => o.OperationType == "списание").Sum(o => o.Quantity),
-                    ClosingStock = g.First().Product.CurrentStock // Current stock as closing
+                    ClosingStock = products.FirstOrDefault(p => p.Id == g.Key)?.WarehouseInventories.Sum(wi => wi.Quantity) ?? 0
                 })
                 .ToList();
 
@@ -201,6 +205,6 @@ namespace WarehouseManagement.Controllers
         public decimal OpeningStock { get; set; }
         public decimal Incoming { get; set; }
         public decimal Outgoing { get; set; }
-        public int ClosingStock { get; set; }
+        public decimal ClosingStock { get; set; }
     }
 }
